@@ -4,47 +4,46 @@ const assetLibrary = {
         base: 'assets/bunny.png',
         expressions: {
             eyebrows: ['assets/angry eyebrows bunny.png', 'assets/bunny eyebrows.png', 'assets/sad bunny eyebrows.png', 'assets/thick eyebrows bunny.png'],
-            eyes: ['assets/candy eyes bunny.png', 'assets/close eyes bunny.png', 'assets/dot eyes bunny.png'],
+            eyes: ['assets/candy eyes bunny.png', 'assets/close eyes bunny.png', 'assets/dot eyes bunny.png', 'assets/bunny side eye.png'],
             mouth: ['assets/grin bunny.png', 'assets/pout bunny.png', 'assets/smirk bunny.png', 'assets/teeth bunny.png', 'assets/tongue bunny.png', 'assets/no mouth bunny.png', 'assets/drool bunny.png'],
         },
         clothing: {
-            tops: ['assets/black t-shirt.png', 'assets/white t-shirt.png', 'assets/button up shirt.png', 'assets/bib.png'],
-            bottoms: ['assets/blue pant.png', 'assets/red pant.png', 'assets/blue skirt.png', 'assets/yellow skirt.png'],
+            tops: ['assets/black t-shirt.png', 'assets/white t-shirt.png', 'assets/button up shirt.png', 'assets/red stripe.png', 'assets/green stripe.png' ],
+            bottoms: ['assets/blue pant.png', 'assets/red pant.png', 'assets/blue skirt.png', 'assets/yellow skirt.png', 'assets/bib.png'],
         },
         accessories: {
             eyewear: ['assets/glasses.png', 'assets/sunglasses.png'],
             hair: ['assets/blue ribbon.png', 'assets/blue ribbon (2).png', 'assets/pink ribbon.png', 'assets/red ribbon.png'],
-            other: ['assets/blush\'.png', 'assets/tear.png', 'assets/red stripe.png', 'assets/green stripe.png'],
+            other: ['assets/blush\'.png', 'assets/tear.png'],
         }
     },
     dog: {
         base: 'assets/dog.png',
         expressions: {
-            eyebrows: ['assets/angry eyebrows dog.png', 'assets/dog eyebrows.png', 'assets/sad dog eyebrows.png', 'assets/dog side eye.png'],
-            eyes: ['assets/candy eyes dog.png', 'assets/close eyes dog.png', 'assets/dot eyes dog.png'],
+            eyebrows: ['assets/angry eyebrows dog.png', 'assets/dog eyebrows.png', 'assets/sad dog eyebrows.png', 'assets/thick eyebrows dog.png'],
+            eyes: ['assets/candy eyes dog.png', 'assets/close eyes dog.png', 'assets/dot eyes dog.png', 'assets/dog side eye.png'],
             mouth: ['assets/grin dog.png', 'assets/pout dog.png', 'assets/smirk dog.png', 'assets/teeth dog.png', 'assets/tongue dog.png', 'assets/no mouth dog.png', 'assets/drool dog.png'],
         },
         clothing: {
-            tops: ['assets/black t-shirt.png', 'assets/white t-shirt.png', 'assets/button up shirt.png', 'assets/bib.png'],
-            bottoms: ['assets/blue pant.png', 'assets/red pant.png', 'assets/blue skirt.png', 'assets/yellow skirt.png'],
+            tops: ['assets/black t-shirt.png', 'assets/white t-shirt.png', 'assets/button up shirt.png', 'assets/red stripe.png', 'assets/green stripe.png'],
+            bottoms: ['assets/blue pant.png', 'assets/red pant.png', 'assets/blue skirt.png', 'assets/yellow skirt.png', 'assets/bib.png'],
         },
         accessories: {
             eyewear: ['assets/glasses.png', 'assets/sunglasses.png'],
             hair: ['assets/blue ribbon.png', 'assets/blue ribbon (2).png', 'assets/pink ribbon.png', 'assets/red ribbon.png'],
-            other: ['assets/blush\'.png', 'assets/tear.png', 'assets/red stripe.png', 'assets/green stripe.png'],
+            other: ['assets/blush\'.png', 'assets/tear.png'],
         }
     }
 };
 
 // VARIABLES: store current character and game state
 let currentCharacter = null;
-const characterArea = document.getElementById('character-area');
+const selectionContainer = document.getElementById('selection-container');
 const gameContainer = document.getElementById('game-container');
-const menu = document.getElementById('menu');
 
 // FUNCTION: render character selection screen
 function showCharacterSelection() {
-    const gameContent = `
+    const selectionContent = `
         <div id="character-selection">
             <h2>Choose Your Character</h2>
             <div id="character-options">
@@ -59,7 +58,10 @@ function showCharacterSelection() {
             </div>
         </div>
     `;
-    gameContainer.innerHTML = gameContent;
+    selectionContainer.innerHTML = selectionContent;
+    gameContainer.innerHTML = '';
+    selectionContainer.classList.remove('hidden');
+    gameContainer.classList.add('hidden');
     
     // EVENT LISTENERS: character selection
     document.querySelectorAll('.character-option').forEach(option => {
@@ -73,6 +75,10 @@ function showCharacterSelection() {
 // FUNCTION: select character and show dressing menu
 function selectCharacter(character) {
     currentCharacter = character;
+    selectionContainer.innerHTML = '';
+    selectionContainer.classList.add('hidden');
+    gameContainer.classList.remove('hidden');
+    
     gameContainer.innerHTML = `
         <div id="character-area">
             <img id="character" src="${assetLibrary[character].base}" alt="${character}">
