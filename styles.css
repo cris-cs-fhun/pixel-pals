@@ -1,3 +1,16 @@
+/* Pixel Pals Dressing Game - CSS Styles
+This stylesheet provides the visual design for the dressing game.
+It uses a pixel art font, gradient background, and flexbox layout for responsive design.
+Styles are organized for the main containers, character selection, dressing interface, and interactive elements.
+*/
+
+@font-face {
+    font-family: 'PixelPalFont';
+    src: url('./fonts/04B_30.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -5,19 +18,21 @@
 }
 
 body {
-    font-family: 'Arial', sans-serif;
+    font-family: 'PixelPalFont', Arial, sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
     background: linear-gradient(135deg, #ef6fdc 0%, #d2e682 100%);
     min-height: 100vh;
     padding: 20px;
+    /* The body centers the content and provides a colorful background */
 }
 
 h1 {
     color: rgb(170, 72, 181);
     margin: 20px 0;
     text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    /* Title of the game displayed at the top */
 }
 
 /* CHARACTER SELECTION SCREEN */
@@ -89,41 +104,49 @@ h1 {
 /* MAIN GAME SCREEN */
 #game-container {
     display: flex;
-    width: 90%;
-    max-width: 1000px;
+    width: 100vw; /* Full viewport width */
+    height: 100vh; /* Full viewport height */
     gap: 20px;
     background: white;
     border-radius: 10px;
     overflow: hidden;
     box-shadow: 0 8px 30px rgba(0,0,0,0.3);
     animation: slideUp 0.4s ease;
+    /* The game container holds the character on the left and menu on the right, taking the full screen */
 }
 
 #character-area {
     flex: 2;
-    height: 525px;
+    height: 100%; /* Full height of container */
     position: relative;
     background: #f5f5f5;
     display: flex;
     align-items: center;
     justify-content: center;
+    /* This area displays the character with overlays on the left side */
+}
+
+#character,
+.overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    height: auto; /* Changed to auto to maintain aspect ratio */
+    max-height: 90%; /* Prevent it from exceeding container height */
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    /* The character base and overlays are centered and sized to fit without stretching */
 }
 
 #character {
-    position: absolute;
-    width: 80%;
-    height: 80%;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    z-index: 1;
 }
 
 .overlay {
-    position: absolute;
-    width: 80%;
-    height: 80%;
     pointer-events: none;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    z-index: 2;
 }
 
 #menu {
@@ -132,6 +155,8 @@ h1 {
     background: #f9f9f9;
     overflow-y: auto;
     border-left: 2px solid #eee;
+    height: 100%; /* Full height */
+    /* This menu on the right shows categories of items to dress the character */
 }
 
 #menu h2 {
@@ -166,21 +191,23 @@ h1 {
     flex-wrap: wrap;
     gap: 8px;
     align-items: flex-start;
+    /* Groups items by category like eyes, tops, etc. */
 }
 
 .clothing-item {
-    width: 50px;
-    height: 50px;
+    width: 80px; /* Increased size for bigger item pictures */
+    height: 80px; /* Increased size for bigger item pictures */
     border: 2px solid #ddd;
     border-radius: 5px;
     overflow: hidden;
     cursor: pointer;
     transition: all 0.2s ease;
     flex: 0 0 calc(50% - 4px);
+    /* Each item is a clickable square frame in the menu, now larger */
 }
 
 .clothing-item:hover {
-    border-color: #c266ea;
+    border-color: #5f0585;
     transform: scale(1.05);
     box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
 }
@@ -188,15 +215,17 @@ h1 {
 .clothing-item img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain; /* Shows the whole image inside the frame */
     image-rendering: pixelated;
     image-rendering: crisp-edges;
+    /* Ensures the item images are fully visible and pixelated */
 }
 
+#save-character,
 #change-character {
     width: 100%;
     padding: 12px;
-    margin-top: 20px;
+    margin-top: 12px;
     background: #c266ea;
     color: white;
     border: none;
@@ -207,10 +236,18 @@ h1 {
     font-size: 14px;
 }
 
+#save-character {
+    background: #5a9ff8;
+}
+
+#save-character:hover,
 #change-character:hover {
-    background: #c266ea;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(194, 102, 234, 0.3);
+}
+
+#change-character:hover {
+    background: #c266ea;
 }
 
 /* ANIMATIONS */
