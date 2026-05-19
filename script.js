@@ -45,6 +45,15 @@ const assetLibrary = {
     }
 };
 
+// AUDIO: preload character sounds (paths in the `sound/` folder)
+const characterSounds = {
+    bunny: new Audio('sound/bunny.mp4'),
+    dog: new Audio('sound/barking-dog.mp4')
+};
+// Set reasonable default volumes
+characterSounds.bunny.volume = 0.7;
+characterSounds.dog.volume = 0.7;
+
 // VARIABLES: store current character and game state
 // currentCharacter: tracks which character (bunny or dog) is selected, null initially
 // selectionContainer and gameContainer: references to the main DOM elements that hold the UI
@@ -83,6 +92,9 @@ function showCharacterSelection() {
     document.querySelectorAll('.character-option').forEach(option => {
         option.addEventListener('click', () => {
             const character = option.getAttribute('data-character');
+            // Play the character sound when selecting
+            const snd = characterSounds[character];
+            if (snd) { try { snd.currentTime = 0; snd.play(); } catch (e) { /* ignore play errors */ } }
             selectCharacter(character);
         });
     });
@@ -108,15 +120,24 @@ function selectCharacter(character) {
         <div id="menu">
             <h2>Dress Your ${character.charAt(0).toUpperCase() + character.slice(1)}</h2>
             <div id="menu-content"></div>
-            <button id="save-character">Save Character Image</button>
             <button id="change-character">Choose Different Character</button>
         </div>
     `;
     
     // Populate the menu with available items for the selected character
     populateMenu(character);
+    // If served over HTTP(S), set crossOrigin to allow canvas export when CORS headers are present.
+    const baseImg = document.getElementById('character');
+    if (baseImg) {
+        try {
+            const s = baseImg.src;
+            if (location.protocol === 'http:' || location.protocol === 'https:') {
+                baseImg.crossOrigin = 'anonymous';
+            }
+            baseImg.src = s; // reassign to ensure load
+        } catch (e) { /* ignore */ }
+    }
     // Add event listeners for the buttons
-    document.getElementById('save-character').addEventListener('click', saveCharacterImage);
     document.getElementById('change-character').addEventListener('click', showCharacterSelection);
 }
 
@@ -151,10 +172,22 @@ function populateMenu(character) {
             const itemDiv = document.createElement('div');
             itemDiv.className = 'clothing-item';
             itemDiv.setAttribute('data-type', category.type);
-            itemDiv.innerHTML = `<img src="${itemSrc}" alt="${category.name}">`;
+            // Create the img node with crossOrigin set before assigning src
+            const itemImg = document.createElement('img');
+            itemImg.alt = category.name;
+            try {
+                if (location.protocol === 'http:' || location.protocol === 'https:') itemImg.crossOrigin = 'anonymous';
+            } catch (e) {}
+            itemImg.src = itemSrc;
+            itemDiv.appendChild(itemImg);
             
             // Attach click listener to apply the item as an overlay
             itemDiv.addEventListener('click', () => {
+                // Play the currently selected character's sound when clicking an item
+                if (currentCharacter) {
+                    const snd = characterSounds[currentCharacter];
+                    if (snd) { try { snd.currentTime = 0; snd.play(); } catch (e) { /* ignore */ } }
+                }
                 addClothing(itemSrc, category.type);
             });
             
@@ -189,9 +222,10 @@ function addClothing(src, type) {
         
         // Create a new image element for the overlay
         const overlay = document.createElement('img');
-        overlay.src = src;
         overlay.className = 'overlay';
         overlay.setAttribute('data-type', type);
+        try { if (location.protocol === 'http:' || location.protocol === 'https:') overlay.crossOrigin = 'anonymous'; } catch (e) {}
+        overlay.src = src;
         characterImg.appendChild(overlay);
         
         // Log the action for debugging
@@ -204,10 +238,19 @@ function addClothing(src, type) {
 // converts it to a PNG data URL, and triggers a download of the image file.
 // It waits for all images to load before drawing to ensure the composite is complete.
 function saveCharacterImage() {
+    // Bail early when opened via file:// — exporting will fail due to browser security.
+    if (location.protocol === 'file:') {
+        const msg = 'Saving images requires serving the site over HTTP.\n\nRun a local server from the project folder, for example:\n\nPython 3:   python -m http.server 8000\nNode:       npx http-server -p 8000\n\nThen open http://localhost:8000 in your browser and try again.';
+        alert(msg);
+        console.warn('Save blocked: running from file://. Serve over HTTP to enable saving.');
+        return;
+    }
     const characterArea = document.getElementById('character-area');
-    // Get the dimensions of the character display area
-    const width = characterArea.clientWidth;
-    const height = characterArea.clientHeight;
+    // Use the on-screen layout size for an accurate canvas
+    const rect = characterArea.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+
     // Create a canvas element to draw the composite image
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -216,33 +259,48 @@ function saveCharacterImage() {
 
     // Collect all img elements in the character area (base + overlays)
     const images = Array.from(characterArea.querySelectorAll('img'));
-    // Create promises to wait for each image to load (or confirm it's already loaded)
+    // Wait for all images to be ready
     const loadPromises = images.map(img => {
-        if (img.complete) {
-            return Promise.resolve();
-        }
+        if (img.complete) return Promise.resolve();
         return new Promise(resolve => {
             img.onload = resolve;
-            img.onerror = resolve; // Resolve even on error to avoid hanging
+            img.onerror = resolve; // Resolve even on error
         });
     });
 
-    // Once all images are loaded, draw them onto the canvas centered
     Promise.all(loadPromises).then(() => {
+        const containerRect = characterArea.getBoundingClientRect();
+
         images.forEach(img => {
-            const imgWidth = img.width;
-            const imgHeight = img.height;
-            // Center each image in the canvas
-            const x = (width - imgWidth) / 2;
-            const y = (height - imgHeight) / 2;
-            ctx.drawImage(img, x, y, imgWidth, imgHeight);
+            const imgRect = img.getBoundingClientRect();
+            // Calculate position of the image relative to the character area
+            const dx = Math.round(imgRect.left - containerRect.left);
+            const dy = Math.round(imgRect.top - containerRect.top);
+            const dWidth = Math.round(imgRect.width);
+            const dHeight = Math.round(imgRect.height);
+
+            if (dWidth > 0 && dHeight > 0) {
+                try {
+                    ctx.drawImage(img, dx, dy, dWidth, dHeight);
+                } catch (e) {
+                    // Fallback: draw without sizing if an error occurs
+                    try { ctx.drawImage(img, dx, dy); } catch (err) { console.error('Draw failed', err); }
+                }
+            }
         });
 
-        // Create a download link with the canvas data as PNG
-        const link = document.createElement('a');
-        link.href = canvas.toDataURL('image/png');
-        link.download = `${currentCharacter || 'pixel-pal'}-character.png`;
-        link.click(); // Trigger the download
+        // Trigger download reliably by appending link to DOM
+        try {
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = `${currentCharacter || 'pixel-pal'}-character.png`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        } catch (e) {
+            console.error('Saving character image failed', e);
+            alert('Saving image failed. See console for details.');
+        }
     });
 }
 
